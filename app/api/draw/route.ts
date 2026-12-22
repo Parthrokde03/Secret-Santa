@@ -1,6 +1,6 @@
 import { json, readJson } from "@/lib/http";
 import { matchEveryone } from "@/lib/matching";
-import { createTokens, getSetupProblem } from "@/lib/token";
+import { createEventId, createTokens, getSetupProblem } from "@/lib/token";
 import { validateDraw } from "@/lib/validation";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -21,12 +21,14 @@ export async function POST(request: Request) {
 
   const { names, ...details } = result.data;
   const pairs = matchEveryone(names);
-  const tokens = createTokens(pairs, details);
+  const id = createEventId();
+  const tokens = createTokens(pairs, details, id);
   const origin = getOrigin(request);
   const linkByName = new Map(pairs.map(({ giver }, i) => [giver, `${origin}/g/${tokens[i]}`]));
 
   // Reply in the order HR typed the names. The shuffled order is the list of pairings.
   return json({
+    id,
     ...details,
     employees: names.map((name) => ({ name, link: linkByName.get(name)! })),
   });

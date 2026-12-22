@@ -1,67 +1,106 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { formatDate } from "@/lib/format";
-import { loadDraw, saveDraw, type SavedDraw } from "@/lib/saved-draw";
+import { type Draw, loadEvents, newKey, type SavedEvent, saveEvents } from "@/lib/saved-events";
+import { useOpened } from "@/lib/use-opened";
 import { DrawForm, type FormValues } from "./draw-form";
-import { DrawResults } from "./draw-results";
+import { EventList } from "./event-list";
+import { EventView } from "./event-view";
 import { Bow, Ribbon, Tag } from "./gift";
+import { floodFrom, usePointerLean } from "./motion";
 
 const EMPTY: FormValues = { eventName: "", budget: "", date: "", names: "" };
 
+// Views live in the URL hash, so the browser's back button works between them.
+function useHash(): string {
+  return useSyncExternalStore(
+    (notify) => {
+      window.addEventListener("hashchange", notify);
+      return () => window.removeEventListener("hashchange", notify);
+    },
+    () => window.location.hash.slice(1),
+    () => "",
+  );
+}
+
+const toValues = (event: SavedEvent): FormValues => ({
+  eventName: event.eventName,
+  budget: event.budget,
+  date: event.date,
+  names: event.employees.map((e) => e.name).join("\n"),
+});
+
 export function DrawApp() {
-  const [ready, setReady] = useState(false);
-  const [draw, setDraw] = useState<SavedDraw | null>(null);
+  const hash = useHash();
+  const [events, setEvents] = useState<SavedEvent[] | null>(null);
   const [saved, setSaved] = useState(true);
-  const [editing, setEditing] = useState(false);
-  const [values, setValues] = useState<FormValues>(EMPTY);
+  const [freshKey, setFreshKey] = useState<string | null>(null);
+  const [draft, setDraft] = useState<FormValues>(EMPTY);
+  const [redrawDraft, setRedrawDraft] = useState<{ key: string; values: FormValues } | null>(null);
+  const [busy, setBusy] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const moveFocus = useRef(false);
+  const giftRef = useRef<HTMLElement>(null);
+  const lastHash = useRef<string | null>(null);
+  usePointerLean(giftRef);
+
+  useEffect(() => setEvents(loadEvents()), []);
+
+  const find = (prefix: string) =>
+    hash.startsWith(prefix) ? events?.find((e) => e.key === hash.slice(prefix.length)) : undefined;
+  const viewed = find("event-");
+  const redrawing = find("redraw-");
+  const showForm = Boolean(redrawing) || hash === "new" || events?.length === 0;
+
+  const trackedIds = viewed ? [viewed.id] : showForm ? [] : (events ?? []).map((e) => e.id);
+  const opened = useOpened(trackedIds.filter((id) => id !== null));
 
   useEffect(() => {
-    setDraw(loadDraw());
-    setReady(true);
-  }, []);
-
-  const showResults = draw !== null && !editing;
-
-  useEffect(() => {
-    if (!moveFocus.current) return;
-    moveFocus.current = false;
+    if (events === null) return;
+    const moved = lastHash.current !== null && lastHash.current !== hash;
+    lastHash.current = hash;
+    if (!moved) return;
     headingRef.current?.focus({ preventScroll: true });
-    window.scrollTo({ top: 0 });
-  }, [showResults, draw]);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [hash, events]);
 
-  function handleCreated(next: SavedDraw) {
-    moveFocus.current = true;
-    setSaved(saveDraw(next));
-    setDraw(next);
-    setEditing(false);
+  function store(next: SavedEvent[]) {
+    setSaved(saveEvents(next));
+    setEvents(next);
   }
 
-  function startNewDraw() {
-    if (!draw) return;
-    moveFocus.current = true;
-    setValues({
-      eventName: draw.eventName,
-      budget: draw.budget,
-      date: draw.date,
-      names: draw.employees.map((e) => e.name).join("\n"),
+  async function handleCreated(draw: Draw, from: Element | null) {
+    const event: SavedEvent = { ...draw, key: newKey() };
+    // Save before the animation, so closing the tab midway cannot lose the links.
+    const current = events ?? [];
+    const next = redrawing
+      ? current.map((e) => (e.key === redrawing.key ? event : e))
+      : [event, ...current];
+    const ok = saveEvents(next);
+    await floodFrom(from, () => {
+      setSaved(ok);
+      setEvents(next);
+      setFreshKey(event.key);
+      if (!redrawing) setDraft(EMPTY);
+      setRedrawDraft(null);
+      window.location.replace(`#event-${event.key}`);
     });
-    setEditing(true);
   }
 
-  function keepCurrentLinks() {
-    moveFocus.current = true;
-    setEditing(false);
-  }
+  const values = redrawing
+    ? redrawDraft?.key === redrawing.key
+      ? redrawDraft.values
+      : toValues(redrawing)
+    : draft;
+  const changeValues = (next: FormValues) =>
+    redrawing ? setRedrawDraft({ key: redrawing.key, values: next }) : setDraft(next);
 
   // The tag on the gift fills in as HR types.
-  const label = showResults ? draw : values;
+  const label = viewed ?? (showForm ? values : EMPTY);
 
   return (
     <div className="desk">
-      <aside className="desk-gift" aria-hidden="true">
+      <aside className="desk-gift" aria-hidden="true" ref={giftRef} data-busy={busy || undefined}>
         <Ribbon />
         <Bow />
         <Tag>
@@ -73,23 +112,36 @@ export function DrawApp() {
         </Tag>
       </aside>
 
-      <main className="desk-work" aria-busy={!ready}>
-        {ready &&
-          (showResults ? (
-            <DrawResults
-              draw={draw}
+      <main className="desk-work" aria-busy={events === null}>
+        {events !== null &&
+          (viewed ? (
+            <EventView
+              key={viewed.key}
+              event={viewed}
+              opened={opened}
               saved={saved}
+              fresh={freshKey === viewed.key}
               headingRef={headingRef}
-              onNewDraw={startNewDraw}
+              onRemove={() => {
+                store(events.filter((e) => e.key !== viewed.key));
+                window.location.hash = "";
+              }}
+            />
+          ) : showForm ? (
+            <DrawForm
+              key={redrawing?.key ?? "new"}
+              values={values}
+              onChange={changeValues}
+              onCreated={handleCreated}
+              onBusy={setBusy}
+              isRedraw={Boolean(redrawing)}
+              backHref={
+                redrawing ? `#event-${redrawing.key}` : events.length > 0 ? "#" : undefined
+              }
+              headingRef={headingRef}
             />
           ) : (
-            <DrawForm
-              values={values}
-              onChange={setValues}
-              onCreated={handleCreated}
-              onCancel={draw ? keepCurrentLinks : undefined}
-              headingRef={headingRef}
-            />
+            <EventList events={events} opened={opened} headingRef={headingRef} />
           ))}
         <noscript>Please turn on JavaScript to create a draw.</noscript>
       </main>

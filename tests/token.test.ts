@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createTokens, readToken, SetupError } from "@/lib/token";
+import { createCipheriv, createHash } from "node:crypto";
+import { createEventId, createTokens as create, readToken, SetupError } from "@/lib/token";
 
 const details = { eventName: "Diwali & Christmas 🎁", budget: "₹1,000", date: "2030-12-20" };
 const pairs = [
@@ -9,14 +10,42 @@ const pairs = [
   { giver: 'Zoë "Zed" O\'Neil', receiver: "Al" },
 ];
 
+const eventId = createEventId();
+const createTokens = (p: typeof pairs, d: typeof details) => create(p, d, eventId);
+
 beforeEach(() => vi.stubEnv("SANTA_SECRET", "a".repeat(64)));
 afterEach(() => vi.unstubAllEnvs());
 
 describe("tokens", () => {
   it("decrypt to what was encrypted, every time", () => {
     createTokens(pairs, details).forEach((token, i) => {
-      expect(readToken(token)).toEqual({ ...pairs[i], ...details });
-      expect(readToken(token)).toEqual({ ...pairs[i], ...details });
+      expect(readToken(token)).toMatchObject({ ...pairs[i], ...details });
+      expect(readToken(token)).toEqual(readToken(token));
+    });
+  });
+
+  it("carry the event ID and a different random ID per person", () => {
+    const tracking = createTokens(pairs, details).map((token) => readToken(token)!.tracking!);
+    expect(tracking.every((t) => t.eventId === eventId)).toBe(true);
+    expect(new Set(tracking.map((t) => t.personId)).size).toBe(pairs.length);
+  });
+
+  it("still open links shared before openings were counted", () => {
+    const key = createHash("sha256").update("a".repeat(64)).digest();
+    const body = Buffer.from(JSON.stringify([1, "Asha", "Ravi", "Party", "₹500", "2030-12-20"]));
+    const plain = Buffer.alloc(128);
+    plain.writeUInt16BE(body.length, 0);
+    body.copy(plain, 2);
+    const iv = Buffer.alloc(12, 7);
+    const cipher = createCipheriv("aes-256-gcm", key, iv);
+    const sealed = Buffer.concat([iv, cipher.update(plain), cipher.final(), cipher.getAuthTag()]);
+    expect(readToken(sealed.toString("base64url"))).toEqual({
+      giver: "Asha",
+      receiver: "Ravi",
+      eventName: "Party",
+      budget: "₹500",
+      date: "2030-12-20",
+      tracking: null,
     });
   });
 

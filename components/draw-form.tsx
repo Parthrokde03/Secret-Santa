@@ -1,7 +1,8 @@
 "use client";
 
 import { type RefObject, type SubmitEvent, useRef, useState } from "react";
-import type { SavedDraw } from "@/lib/saved-draw";
+import type { Draw } from "@/lib/saved-events";
+import { RiseText } from "./motion";
 import {
   type DrawErrors,
   MAX_BUDGET_CHARS,
@@ -17,8 +18,11 @@ export type FormValues = { eventName: string; budget: string; date: string; name
 type Props = {
   values: FormValues;
   onChange: (values: FormValues) => void;
-  onCreated: (draw: SavedDraw) => void;
-  onCancel?: () => void;
+  /** `from` is the button, so the page can change from there. */
+  onCreated: (draw: Draw, from: Element | null) => void | Promise<void>;
+  onBusy: (busy: boolean) => void;
+  isRedraw: boolean;
+  backHref?: string;
   headingRef: RefObject<HTMLHeadingElement | null>;
 };
 
@@ -30,7 +34,15 @@ function localToday(): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-export function DrawForm({ values, onChange, onCreated, onCancel, headingRef }: Props) {
+export function DrawForm({
+  values,
+  onChange,
+  onCreated,
+  onBusy,
+  isRedraw,
+  backHref,
+  headingRef,
+}: Props) {
   const [errors, setErrors] = useState<DrawErrors>({});
   const [failure, setFailure] = useState("");
   const [busy, setBusy] = useState(false);
@@ -57,6 +69,7 @@ export function DrawForm({ values, onChange, onCreated, onCancel, headingRef }: 
     if (!result.ok) return showErrors(result.errors);
     setErrors({});
     setBusy(true);
+    onBusy(true);
 
     try {
       const response = await fetch("/api/draw", {
@@ -66,7 +79,10 @@ export function DrawForm({ values, onChange, onCreated, onCancel, headingRef }: 
         signal: AbortSignal.timeout(30_000),
       });
       const body = await response.json().catch(() => null);
-      if (response.ok && body) return onCreated(body as SavedDraw);
+      if (response.ok && body) {
+        const button = formRef.current?.querySelector("button[type=submit]") ?? null;
+        return await onCreated(body as Draw, button);
+      }
       if (body?.error === "validation") return showErrors(body.errors as DrawErrors);
       setFailure(
         body?.error === "setup"
@@ -77,6 +93,7 @@ export function DrawForm({ values, onChange, onCreated, onCancel, headingRef }: 
       setFailure("We couldn’t reach the server. Check your connection and try again.");
     } finally {
       setBusy(false);
+      onBusy(false);
     }
   }
 
@@ -94,10 +111,10 @@ export function DrawForm({ values, onChange, onCreated, onCancel, headingRef }: 
   return (
     <form ref={formRef} onSubmit={submit} noValidate>
       <h1 ref={headingRef} tabIndex={-1}>
-        {onCancel ? "Start a new draw" : "Set up your Secret Santa"}
+        <RiseText text={isRedraw ? "Draw this event again" : "Set up your Secret Santa"} />
       </h1>
       <p className="lede">
-        {onCancel
+        {isRedraw
           ? "Your current links stay as they are until you create this draw. After that, everyone must use the new links."
           : "Add everyone’s names and we’ll match them. You’ll get one private link to send to each person."}
       </p>
@@ -181,10 +198,10 @@ export function DrawForm({ values, onChange, onCreated, onCancel, headingRef }: 
         <button type="submit" className="button button-large" aria-disabled={busy}>
           {busy ? "Matching everyone…" : "Create draw"}
         </button>
-        {onCancel && (
-          <button type="button" className="button button-plain button-large" onClick={onCancel}>
-            Keep current links
-          </button>
+        {backHref && (
+          <a className="button button-plain button-large" href={backHref}>
+            {isRedraw ? "Keep current links" : "Back to events"}
+          </a>
         )}
       </div>
     </form>

@@ -1,14 +1,21 @@
 "use client";
 
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type RefObject, useEffect, useRef, useState } from "react";
 import { type EmployeeLink, toCsv } from "@/lib/csv";
-import type { SavedDraw } from "@/lib/saved-draw";
+import type { SavedEvent } from "@/lib/saved-events";
+import type { Opened } from "@/lib/use-opened";
+import { ConfirmDialog } from "./confirm-dialog";
+import { Burst, RiseText } from "./motion";
+import { EventProgress } from "./progress";
 
 type Props = {
-  draw: SavedDraw;
+  event: SavedEvent;
+  opened: Opened;
   saved: boolean;
+  /** True straight after the draw, to celebrate once. */
+  fresh: boolean;
   headingRef: RefObject<HTMLHeadingElement | null>;
-  onNewDraw: () => void;
+  onRemove: () => void;
 };
 
 async function copyText(text: string): Promise<boolean> {
@@ -36,23 +43,28 @@ function whatsAppUrl({ name, link }: EmployeeLink, eventName: string): string {
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
 
-function downloadCsv(draw: SavedDraw) {
+function downloadCsv(event: SavedEvent) {
   const url = URL.createObjectURL(
-    new Blob([toCsv(draw.employees)], { type: "text/csv;charset=utf-8" }),
+    new Blob([toCsv(event.employees)], { type: "text/csv;charset=utf-8" }),
   );
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = "secret-santa-links.csv";
+  const slug = event.eventName
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-")
+    .replace(/^-|-$/g, "");
+  anchor.download = `${slug || "secret-santa"}-links.csv`;
   anchor.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function DrawResults({ draw, saved, headingRef, onNewDraw }: Props) {
+export function EventView({ event, opened, saved, fresh, headingRef, onRemove }: Props) {
   const [copied, setCopied] = useState<string | null>(null);
   const [status, setStatus] = useState("");
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  const redrawRef = useRef<HTMLDialogElement>(null);
+  const removeRef = useRef<HTMLDialogElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const { employees, eventName } = draw;
+  const { employees, eventName } = event;
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -68,11 +80,16 @@ export function DrawResults({ draw, saved, headingRef, onNewDraw }: Props) {
   }
 
   return (
-    <div>
+    <div className="event-view">
+      {fresh && <Burst />}
+      <a className="back" href="#">
+        All events
+      </a>
       <h1 ref={headingRef} tabIndex={-1}>
-        {employees.length} links, ready to share
+        <RiseText text={`${employees.length} links, ready to share`} />
       </h1>
       <p className="lede">Send each person their own link. It always shows them the same name.</p>
+      <EventProgress event={event} opened={opened} />
       <p className="care-note">
         Anyone with a link can open it, so please don’t open employees’ links.
       </p>
@@ -93,15 +110,22 @@ export function DrawResults({ draw, saved, headingRef, onNewDraw }: Props) {
         >
           {copied === "*" ? "Copied all" : "Copy all"}
         </button>
-        <button type="button" className="button button-plain" onClick={() => downloadCsv(draw)}>
+        <button type="button" className="button button-plain" onClick={() => downloadCsv(event)}>
           Download CSV
         </button>
         <button
           type="button"
           className="button button-plain"
-          onClick={() => dialogRef.current?.showModal()}
+          onClick={() => redrawRef.current?.showModal()}
         >
-          New draw
+          Draw again
+        </button>
+        <button
+          type="button"
+          className="button button-plain"
+          onClick={() => removeRef.current?.showModal()}
+        >
+          Remove event
         </button>
       </div>
       <p className="copy-status" role="status">
@@ -109,12 +133,13 @@ export function DrawResults({ draw, saved, headingRef, onNewDraw }: Props) {
       </p>
 
       <ul className="people">
-        {employees.map((employee) => (
-          <li key={employee.link}>
+        {employees.map((employee, i) => (
+          <li key={employee.link} style={{ "--i": Math.min(i, 12) } as CSSProperties}>
             <span className="person">{employee.name}</span>
             <button
               type="button"
               className="button button-plain button-small"
+              data-copied={copied === employee.link || undefined}
               aria-label={`Copy link for ${employee.name}`}
               onClick={() => copy(employee.link, employee.link, `Link for ${employee.name} copied`)}
             >
@@ -133,32 +158,26 @@ export function DrawResults({ draw, saved, headingRef, onNewDraw }: Props) {
         ))}
       </ul>
 
-      <dialog ref={dialogRef} aria-labelledby="new-draw-title" aria-describedby="new-draw-text">
-        <h2 id="new-draw-title">Start a new draw?</h2>
-        <p id="new-draw-text">
-          Links you’ve already shared will still work and show the old matches. If you create a new
-          draw, send everyone their new link and ask them to use only that one.
-        </p>
-        <div className="actions">
-          <button
-            type="button"
-            className="button"
-            onClick={() => {
-              dialogRef.current?.close();
-              onNewDraw();
-            }}
-          >
-            Start new draw
-          </button>
-          <button
-            type="button"
-            className="button button-plain"
-            onClick={() => dialogRef.current?.close()}
-          >
-            Keep current links
-          </button>
-        </div>
-      </dialog>
+      <ConfirmDialog
+        dialogRef={redrawRef}
+        title="Draw this event again?"
+        confirm="Draw again"
+        cancel="Keep current links"
+        onConfirm={() => (window.location.hash = `redraw-${event.key}`)}
+      >
+        Links you’ve already shared will still work and show the old matches. If you create a new
+        draw, send everyone their new link and ask them to use only that one.
+      </ConfirmDialog>
+      <ConfirmDialog
+        dialogRef={removeRef}
+        title="Remove this event?"
+        confirm="Remove event"
+        cancel="Keep event"
+        onConfirm={onRemove}
+      >
+        This deletes the only saved copy of its links from this browser. Links you’ve already shared
+        will still work. Download the CSV first if you might need them.
+      </ConfirmDialog>
     </div>
   );
 }

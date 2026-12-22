@@ -13,6 +13,13 @@
   --action-hover: #9f2310;
   --line: #d9a9ab;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --spring: linear(
+    0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121,
+    1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991,
+    0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1
+  );
+  --mx: 0;
+  --my: 0;
   --hand: var(--font-hand), "Segoe Print", "Bradley Hand", cursive;
   accent-color: var(--action);
 }
@@ -475,53 +482,330 @@ code {
   background: var(--blush-pale);
 }
 
+/*
+ * Motion. Every entrance animates from a hidden state to the normal one with
+ * "backwards" fill, so content is simply visible when motion is off.
+ */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The padding keeps accents and descenders inside the mask. */
+.rise-word {
+  display: inline-block;
+  margin: -0.3em -0.12em;
+  padding: 0.3em 0.12em;
+  overflow: clip;
+}
+
+.rise-part {
+  display: inline-block;
+  animation: rise 760ms calc(var(--rise-wait, 0ms) + var(--i) * 24ms) var(--ease) backwards;
+}
+
+@keyframes rise {
+  from { transform: translateY(165%) rotate(10deg); }
+}
+
+.flood {
+  position: fixed;
+  z-index: 10;
+  width: 100px;
+  height: 100px;
+  margin: -50px 0 0 -50px;
+  border-radius: 50%;
+  background: var(--ribbon);
+  pointer-events: none;
+}
+
+.burst {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 45%;
+  pointer-events: none;
+}
+
+.burst svg {
+  position: absolute;
+  width: 1.6rem;
+  height: 1.6rem;
+  margin: -0.8rem;
+  opacity: 0;
+  animation: burst 1500ms calc(var(--burst-wait, 0ms) + var(--wait)) backwards;
+}
+
+@keyframes burst {
+  0% {
+    transform: translate(0, 0) scale(0.2);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.1, 0.7, 0.3, 1);
+  }
+  45% {
+    transform: translate(calc(var(--x) * var(--reach)), calc(var(--y) * var(--reach)))
+      rotate(var(--turn)) scale(var(--grow));
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  100% {
+    transform: translate(calc(var(--x) * var(--reach) * 1.15), calc(var(--y) * var(--reach) + 16rem))
+      rotate(calc(var(--turn) * 1.8)) scale(var(--grow));
+    opacity: 0;
+  }
+}
+
+/* The gift ties itself, then stays gently alive. */
+
+.desk-gift .band-down,
+.desk-gift .band-across {
+  animation: 700ms var(--ease) backwards;
+}
+
+.desk-gift .band-down { animation-name: tie-down; }
+.desk-gift .band-across { animation-name: tie-across; animation-delay: 160ms; }
+
+@keyframes tie-down { from { transform: scaleY(0); } }
+@keyframes tie-across { from { transform: scaleX(0); } }
+
+.desk-gift > .bow {
+  animation: pop 1000ms 480ms var(--spring) backwards;
+}
+
+.bow-loop,
+.bow-knot,
+.bow-tails {
+  transform-origin: 0 0;
+}
+
+.desk-gift > .bow .bow-loop-left,
+.gift-page .bow-loop-left { animation: breathe-left 3.6s ease-in-out infinite alternate; }
+.desk-gift > .bow .bow-loop-right,
+.gift-page .bow-loop-right { animation: breathe-right 3.6s ease-in-out infinite alternate; }
+
+@keyframes pop { from { scale: 0; } }
+@keyframes breathe-left { to { transform: rotate(3deg) scale(1.03, 0.97); } }
+@keyframes breathe-right { to { transform: rotate(-3deg) scale(1.03, 0.97); } }
+
+.desk-gift > .bow,
+.desk-gift > .tag {
+  transition: translate 500ms ease-out;
+}
+
+.desk-gift > .bow { translate: calc(var(--mx) * -10px) calc(var(--my) * -8px); }
+.desk-gift > .tag { translate: calc(var(--mx) * -26px) calc(var(--my) * -18px); }
+
+.tag {
+  animation:
+    swing-in 1500ms 750ms var(--spring) backwards,
+    sway 4.4s 2300ms ease-in-out infinite alternate;
+}
+
+@keyframes swing-in {
+  from { rotate: -34deg; scale: 0; }
+}
+
+@keyframes sway {
+  from { rotate: 4deg; }
+  to { rotate: 7.5deg; }
+}
+
+.desk-gift[data-busy] > .bow {
+  animation: shake 420ms ease-in-out infinite alternate;
+}
+
+@keyframes shake {
+  from { rotate: -5deg; }
+  to { rotate: 5deg; scale: 1.06; }
+}
+
+/* Lists, counts and confirmations */
+
+.people li,
+.events li {
+  animation: row-in 560ms calc(180ms + var(--i) * 45ms) var(--ease) backwards;
+}
+
+@keyframes row-in {
+  from { transform: translateX(2.5rem); opacity: 0; }
+}
+
+.progress-number {
+  animation: roll 640ms var(--ease) backwards;
+}
+
+@keyframes roll {
+  from { transform: translateY(-70%) rotate(-8deg); opacity: 0; }
+}
+
+.button[data-copied] {
+  border-color: var(--pine);
+  background: var(--pine);
+  color: var(--card);
+  animation: copied 700ms var(--spring);
+}
+
+@keyframes copied { from { scale: 0.86; } }
+
+.field-error,
+.form-failure {
+  animation: nudge 380ms ease-out;
+}
+
+@keyframes nudge {
+  25% { transform: translateX(-6px); }
+  60% { transform: translateX(4px); }
+}
+
+dialog[open] {
+  animation: dialog-in 420ms var(--ease);
+}
+
+@keyframes dialog-in {
+  from { transform: translateY(1.5rem) rotate(-1.5deg); opacity: 0; }
+}
+
+.event-view {
+  position: relative;
+  --reach: min(46vw, 28rem);
+}
+
+.event-view > .burst { top: 9rem; }
+
+/* Employee page: the gift lands, leans to the pointer, and fidgets. */
+
+.gift-page {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+}
+
+.gift-flood {
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 50%;
+  width: 100vmax;
+  height: 100vmax;
+  margin: -50vmax 0 0 -50vmax;
+  border-radius: 50%;
+  background: var(--pine);
+  transform: scale(0);
+}
+
+.gift-page[data-open] .gift-flood {
+  transform: scale(1.6);
+  transition: transform 1100ms 560ms cubic-bezier(0.6, 0, 0.2, 1);
+}
+
+.gift-event,
+.gift-after {
+  transition: color 500ms 700ms;
+}
+
+.gift-page[data-open] :is(.gift-event, .gift-after) {
+  color: var(--card);
+}
+
+.gift-after {
+  animation: after-in 700ms 1500ms var(--ease) backwards;
+}
+
+@keyframes after-in {
+  from { transform: translateY(1rem); opacity: 0; }
+}
+
+.gift-page .parcel {
+  --reach: calc(var(--size) * 0.95);
+  --burst-wait: 700ms;
+  --rise-wait: 1000ms;
+  transform: perspective(1200px) rotateY(calc(var(--mx) * 16deg)) rotateX(calc(var(--my) * -12deg));
+  transition: transform 450ms ease-out;
+  animation:
+    land 1200ms var(--spring) backwards,
+    float 3.4s 1200ms ease-in-out infinite alternate;
+}
+
+.gift-page[data-open] .parcel {
+  transform: none;
+  animation: none;
+}
+
+@keyframes land {
+  from { translate: 0 -70vh; rotate: -9deg; }
+}
+
+@keyframes float {
+  to { translate: 0 -0.6rem; }
+}
+
+.gift-page .parcel > .bow {
+  animation: fidget 5s 2600ms ease-in-out infinite;
+}
+
+@keyframes fidget {
+  0%, 82%, 100% { rotate: 0deg; }
+  86% { rotate: -7deg; }
+  90% { rotate: 6deg; }
+  94% { rotate: -4deg; }
+}
+
+.gift-message .button {
+  animation: after-in 600ms 500ms var(--ease) backwards;
+}
+
 /* Opening: the bow loosens, the ribbon slides off, the paper folds back. */
 
-.parcel[data-step="loading"] .bow {
+.gift-page .parcel[data-step="loading"] .bow {
   animation: tug 700ms ease-in-out infinite alternate;
 }
 
-.parcel[data-step="opening"] .bow-loop-left {
+.gift-page .parcel[data-step="opening"] .bow-loop-left {
   animation: loop-left 480ms var(--ease) forwards;
 }
 
-.parcel[data-step="opening"] .bow-loop-right {
+.gift-page .parcel[data-step="opening"] .bow-loop-right {
   animation: loop-right 480ms var(--ease) forwards;
 }
 
-.parcel[data-step="opening"] .bow {
+.gift-page .parcel[data-step="opening"] .bow {
   animation: bow-away 420ms 320ms ease-in forwards;
 }
 
-.parcel[data-step="opening"] .band-down {
+.gift-page .parcel[data-step="opening"] .band-down {
   animation: band-down 480ms 460ms var(--ease) forwards;
 }
 
-.parcel[data-step="opening"] .band-across {
+.gift-page .parcel[data-step="opening"] .band-across {
   animation: band-across 480ms 380ms var(--ease) forwards;
 }
 
-.parcel[data-step="opening"] .tag {
+.gift-page .parcel[data-step="opening"] .tag {
   animation: tag-away 520ms 180ms ease-in forwards;
 }
 
-.parcel[data-step="opening"] .flap-left {
+.gift-page .parcel[data-step="opening"] .flap-left {
   animation: fold-left 950ms 720ms var(--ease) forwards;
 }
 
-.parcel[data-step="opening"] .flap-right {
+.gift-page .parcel[data-step="opening"] .flap-right {
   animation: fold-right 950ms 800ms var(--ease) forwards;
 }
 
-.parcel[data-step="open"] :is(.band, .bow, .tag) {
+.gift-page .parcel[data-step="open"] :is(.band, .bow, .tag) {
   display: none;
 }
 
-.parcel[data-step="open"] .flap-left {
+.gift-page .parcel[data-step="open"] .flap-left {
   transform: rotateY(-180deg);
 }
 
-.parcel[data-step="open"] .flap-right {
+.gift-page .parcel[data-step="open"] .flap-right {
   transform: rotateY(180deg);
 }
 
@@ -779,6 +1063,146 @@ dialog p {
   margin-top: 0.75rem;
 }
 
+/* Events */
+
+.back {
+  display: inline-block;
+  margin-bottom: 0.75rem;
+  padding-block: 0.4rem;
+  font-weight: 600;
+}
+
+.events {
+  margin-top: 2rem;
+  padding: 0;
+  border-top: 1.5px solid var(--line);
+  list-style: none;
+}
+
+.events li {
+  border-bottom: 1.5px solid var(--line);
+}
+
+.events a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.15rem 1rem;
+  padding-block: 1.1rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.event-name {
+  color: var(--pine);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-decoration: underline transparent 2px;
+  text-underline-offset: 0.2em;
+  overflow-wrap: anywhere;
+  transition: text-decoration-color 200ms;
+}
+
+.events a:hover .event-name {
+  text-decoration-color: var(--action);
+}
+
+.event-date {
+  align-self: center;
+}
+
+.event-left {
+  grid-column: 1 / -1;
+  font-weight: 600;
+}
+
+.events .meter {
+  grid-column: 1 / -1;
+  --thick: 0.6rem;
+  --meter-bow: 2.6rem;
+}
+
+/* The ribbon meter */
+
+.progress {
+  margin-top: 1.75rem;
+}
+
+.progress-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.6rem;
+  color: var(--pine);
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.progress-number {
+  display: inline-block;
+  color: var(--action);
+  font-family: var(--hand);
+  font-size: 3.5rem;
+  line-height: 1;
+}
+
+.progress-detail {
+  margin-top: 0.2rem;
+}
+
+.progress-note {
+  max-width: 34rem;
+  margin-top: 1.25rem;
+}
+
+.meter {
+  --thick: 1rem;
+  --meter-bow: 4rem;
+  position: relative;
+  display: block;
+  height: calc(var(--meter-bow) * 0.85);
+  margin-inline: calc(var(--meter-bow) / 2);
+}
+
+.meter::before,
+.meter-ribbon {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: calc(50% - var(--thick) / 2);
+  height: var(--thick);
+}
+
+.meter::before {
+  inset-inline: calc(var(--meter-bow) / -2);
+  border-radius: 2px;
+  background: var(--card);
+}
+
+.meter-ribbon {
+  left: calc(var(--meter-bow) / -2);
+  border-block: 2px solid var(--ribbon-deep);
+  background: var(--ribbon);
+  transform: scaleX(var(--done));
+  transform-origin: left;
+  transition: transform 1100ms var(--ease);
+}
+
+.meter-slide {
+  position: absolute;
+  inset: 0;
+  transform: translateX(calc(var(--done) * 100%));
+  transition: transform 1100ms var(--ease);
+}
+
+.meter .bow {
+  left: calc(var(--meter-bow) / -2);
+  top: calc(50% - var(--meter-bow) * 0.423);
+  width: var(--meter-bow);
+  filter: none;
+}
+
 /* Setup error and 404 */
 
 .notice-page {
@@ -858,6 +1282,10 @@ dialog p {
 @media (max-width: 34rem) {
   .field-pair {
     display: block;
+  }
+
+  .events a {
+    grid-template-columns: 1fr;
   }
 
   .people li {

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { formatDate } from "@/lib/format";
 import { Bow, Ribbon, Tag } from "./gift";
 import { InvalidLink } from "./invalid-link";
+import { Burst, prefersCalm, RiseText, usePointerLean } from "./motion";
 
 type Result = { receiver: string; budget: string; date: string };
 type State =
@@ -19,13 +20,14 @@ export function Reveal(props: { token: string; giver: string; eventName: string 
   const { token, giver, eventName } = props;
   const [state, setState] = useState<State>({ step: "wrapped" });
   const resultRef = useRef<HTMLHeadingElement>(null);
+  const pageRef = useRef<HTMLElement>(null);
+  usePointerLean(pageRef);
 
   useEffect(() => {
     if (state.step !== "opening") return;
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const timer = setTimeout(
       () => setState({ step: "open", result: state.result }),
-      calm ? 0 : OPENING_MS,
+      prefersCalm() ? 0 : OPENING_MS,
     );
     return () => clearTimeout(timer);
   }, [state]);
@@ -64,7 +66,8 @@ export function Reveal(props: { token: string; giver: string; eventName: string 
   const result = "result" in state ? state.result : null;
 
   return (
-    <main className="gift-page">
+    <main className="gift-page" ref={pageRef} data-open={result ? "" : undefined}>
+      <span className="gift-flood" aria-hidden="true" />
       <p className="gift-event">{eventName}</p>
 
       <div className="parcel" data-step={state.step}>
@@ -73,7 +76,7 @@ export function Reveal(props: { token: string; giver: string; eventName: string 
             <h2 ref={resultRef} tabIndex={-1}>
               <span className="inside-lead">You’re gifting</span>{" "}
               <span className="inside-name" data-size={nameSize(result.receiver)}>
-                {result.receiver}
+                <RiseText text={result.receiver} />
               </span>
             </h2>
             <dl>
@@ -98,6 +101,7 @@ export function Reveal(props: { token: string; giver: string; eventName: string 
         </div>
         <Ribbon />
         <Bow />
+        {result && <Burst />}
         <Tag>
           <h1 className="tag-name" data-size={nameSize(giver)}>
             Hi {giver}
