@@ -9,6 +9,7 @@ import { EventList } from "./event-list";
 import { EventView } from "./event-view";
 import { Bow, Ribbon, Tag } from "./gift";
 import { floodFrom, usePointerLean } from "./motion";
+import { NightFlight, Snow } from "./santa";
 
 const EMPTY: FormValues = { eventName: "", budget: "", date: "", names: "" };
 
@@ -101,15 +102,21 @@ export function DrawApp() {
   return (
     <div className="desk">
       <aside className="desk-gift" aria-hidden="true" ref={giftRef} data-busy={busy || undefined}>
-        <Ribbon />
-        <Bow />
-        <Tag>
-          <p className="tag-name" data-size={label.eventName.length > 18 ? "long" : "medium"}>
-            {label.eventName.trim() || "Secret Santa"}
-          </p>
-          {label.budget.trim() && <p className="tag-line">{label.budget}</p>}
-          {label.date && <p className="tag-line">{formatDate(label.date)}</p>}
-        </Tag>
+        <NightFlight />
+        <div className="parcel">
+          <div className="wrap">
+            <Ribbon />
+          </div>
+          <Bow />
+          <Tag>
+            <p className="tag-name" data-size={label.eventName.length > 18 ? "long" : "medium"}>
+              {label.eventName.trim() || "Secret Santa"}
+            </p>
+            {label.budget.trim() && <p className="tag-line">{label.budget}</p>}
+            {label.date && <p className="tag-line">{formatDate(label.date)}</p>}
+          </Tag>
+        </div>
+        <Snow />
       </aside>
 
       <main className="desk-work" aria-busy={events === null}>

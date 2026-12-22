@@ -103,4 +103,4 @@ If you add or change the variable after deploying, redeploy for it to take effec
 - **Reveal** (`app/api/reveal`): the receiver's name is sent only when the button is pressed. It is never in the page's HTML.
 - **Counts** (`lib/opened.ts`): pressing the button also records that link's random ID. Opening it again doesn't count twice.
 
-The animations adapt ideas from three free [MotionSites](https://motionsites.ai) designs: Mint Tin, Figgo and Knitwear. They are written in plain CSS and switch off for people who prefer reduced motion.
+The animations adapt ideas from four free [MotionSites](https://motionsites.ai) designs: Mint Tin, Figgo, Knitwear and Melli. Santa and the scenery are original SVG artwork. They are written in plain CSS and switch off for people who prefer reduced motion.

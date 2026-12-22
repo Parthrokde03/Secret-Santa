@@ -1,4 +1,5 @@
 :root {
+  --night: #0a2a1c;
   --blush: #f7cfd0;
   --blush-pale: #fdeceb;
   --card: #fff8f7;
@@ -336,8 +337,7 @@ code {
 }
 
 .wrap,
-.flap-front,
-.desk-gift {
+.flap-front {
   background: var(--pine) url("/paper.svg");
 }
 
@@ -513,6 +513,16 @@ code {
   from { transform: translateY(165%) rotate(10deg); }
 }
 
+.flyer {
+  position: fixed;
+  z-index: 11;
+  top: 32vh;
+  left: 0;
+  width: clamp(20rem, 58vw, 52rem);
+  transform: translateX(-100%);
+  pointer-events: none;
+}
+
 .flood {
   position: fixed;
   z-index: 10;
@@ -520,7 +530,7 @@ code {
   height: 100px;
   margin: -50px 0 0 -50px;
   border-radius: 50%;
-  background: var(--ribbon);
+  background: var(--night);
   pointer-events: none;
 }
 
@@ -573,7 +583,7 @@ code {
 @keyframes tie-down { from { transform: scaleY(0); } }
 @keyframes tie-across { from { transform: scaleX(0); } }
 
-.desk-gift > .bow {
+.desk-gift .bow {
   animation: pop 1000ms 480ms var(--spring) backwards;
 }
 
@@ -583,22 +593,23 @@ code {
   transform-origin: 0 0;
 }
 
-.desk-gift > .bow .bow-loop-left,
+.desk-gift .bow-loop-left,
 .gift-page .bow-loop-left { animation: breathe-left 3.6s ease-in-out infinite alternate; }
-.desk-gift > .bow .bow-loop-right,
+.desk-gift .bow-loop-right,
 .gift-page .bow-loop-right { animation: breathe-right 3.6s ease-in-out infinite alternate; }
 
 @keyframes pop { from { scale: 0; } }
 @keyframes breathe-left { to { transform: rotate(3deg) scale(1.03, 0.97); } }
 @keyframes breathe-right { to { transform: rotate(-3deg) scale(1.03, 0.97); } }
 
-.desk-gift > .bow,
-.desk-gift > .tag {
-  transition: translate 500ms ease-out;
+.desk-gift .parcel,
+.flight > * {
+  transition: translate 600ms ease-out;
 }
 
-.desk-gift > .bow { translate: calc(var(--mx) * -10px) calc(var(--my) * -8px); }
-.desk-gift > .tag { translate: calc(var(--mx) * -26px) calc(var(--my) * -18px); }
+.desk-gift .parcel { translate: calc(var(--mx) * -22px) calc(var(--my) * -10px); }
+.flight > .moon { translate: calc(var(--mx) * 14px) calc(var(--my) * 10px); }
+.flight > .hills { translate: calc(var(--mx) * -8px) 0; }
 
 .tag {
   animation:
@@ -615,7 +626,7 @@ code {
   to { rotate: 7.5deg; }
 }
 
-.desk-gift[data-busy] > .bow {
+.desk-gift[data-busy] .bow {
   animation: shake 420ms ease-in-out infinite alternate;
 }
 
@@ -694,7 +705,7 @@ dialog[open] {
   height: 100vmax;
   margin: -50vmax 0 0 -50vmax;
   border-radius: 50%;
-  background: var(--pine);
+  background: var(--night);
   transform: scale(0);
 }
 
@@ -757,6 +768,301 @@ dialog[open] {
 
 .gift-message .button {
   animation: after-in 600ms 500ms var(--ease) backwards;
+}
+
+/* Santa, his sleigh and the reindeer */
+
+.sleigh {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.sleigh .red { fill: var(--ribbon); }
+.sleigh .cream { fill: #fff6f4; }
+.sleigh .gold { fill: #e3a53a; }
+.sleigh .pink { fill: #f3b6b8; }
+.sleigh .ink { fill: #2b1410; }
+.sleigh .skin { fill: #f0bd98; }
+.sleigh .skin-dark { fill: #e08f72; }
+.sleigh .fawn { fill: #c4834f; }
+.sleigh .fawn-dark { fill: #93572f; }
+
+.leg,
+.antler,
+.strap,
+.rein,
+.runner,
+.sled-trim,
+.sack-tie,
+.arm,
+.cuff {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.leg { stroke: #c4834f; stroke-width: 9; }
+.far .leg { stroke: #93572f; }
+.antler { stroke: #e9cfa6; stroke-width: 5; }
+.strap { stroke: var(--ribbon); stroke-width: 6; }
+.rein { stroke: #e3a53a; stroke-width: 3; }
+.runner { stroke: #b9791f; stroke-width: 7; }
+.sled-trim { stroke: var(--ribbon); stroke-width: 6; }
+.sack-tie { stroke: var(--ribbon-deep); stroke-width: 6; }
+.arm { stroke: var(--ribbon-deep); stroke-width: 17; }
+.cuff { stroke: #fff6f4; stroke-width: 8; }
+
+.leg-a { animation: gallop 460ms ease-in-out infinite alternate; }
+.leg-b { animation: gallop 460ms ease-in-out infinite alternate-reverse; }
+.deer { animation: bound 460ms ease-in-out infinite alternate; }
+.sled { animation: rock 920ms ease-in-out infinite alternate; transform-origin: 120px 140px; }
+.hat-tail { animation: flap 380ms ease-in-out infinite alternate; transform-origin: 124px 18px; }
+.santa-head { animation: nod 920ms ease-in-out infinite alternate; transform-origin: 134px 74px; }
+
+@keyframes gallop {
+  from { transform: rotate(-34deg); }
+  to { transform: rotate(26deg); }
+}
+@keyframes bound {
+  from { transform: translateY(3px) rotate(1.5deg); }
+  to { transform: translateY(-4px) rotate(-1.5deg); }
+}
+@keyframes rock {
+  from { transform: rotate(-1.6deg); }
+  to { transform: rotate(2deg); }
+}
+@keyframes flap {
+  from { transform: rotate(-10deg); }
+  to { transform: rotate(9deg); }
+}
+@keyframes nod {
+  from { transform: rotate(-3deg); }
+  to { transform: rotate(4deg); }
+}
+
+/* The night scene. One trip lasts --trip, and gifts are timed to fall as he passes. */
+
+.flight {
+  --trip: 13s;
+  /* Sleigh width, as a percentage of the scene. */
+  --lane: 84;
+  position: absolute;
+  inset: 0;
+}
+
+.flight > *,
+.delivery > * {
+  position: absolute;
+}
+
+.moon {
+  top: 7cqh;
+  right: 12cqw;
+  width: clamp(3.5rem, 20cqw, 7rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ffe9c9;
+}
+
+.stars {
+  inset: 0 0 45%;
+  background: url("/stars.svg") 0 0 / 15rem auto;
+  animation: twinkle 3.2s ease-in-out infinite alternate;
+}
+
+@keyframes twinkle { from { opacity: 0.45; } }
+
+.hill-back { fill: #e8a4a7; }
+.hill-front { fill: #fdeceb; }
+
+.hills {
+  inset-inline: -2%;
+  bottom: 0;
+  width: 104%;
+  height: 58%;
+}
+
+.window {
+  fill: #ffc95c;
+  animation: glow 2.6s ease-in-out infinite alternate;
+}
+
+@keyframes glow { to { fill: #ffe3a3; } }
+
+.flight .lane {
+  top: 13cqh;
+  left: 0;
+  width: calc(var(--lane) * 1cqw);
+  transform: translateX(8cqw);
+  animation: cross var(--trip) linear infinite;
+}
+
+/* He leaves the frame at 55% of each trip, and the gifts rest until the next. */
+@keyframes cross {
+  from { transform: translateX(-100%); }
+  55%, to { transform: translateX(100cqw); }
+}
+
+.glide { animation: glide var(--trip) ease-in-out infinite; }
+
+@keyframes glide {
+  0% { transform: translateY(10cqh) rotate(-9deg); }
+  16% { transform: translateY(1cqh) rotate(-5deg); }
+  28% { transform: translateY(0) rotate(3deg); }
+  40% { transform: translateY(5cqh) rotate(6deg); }
+  55%, 100% { transform: translateY(-3cqh) rotate(-10deg); }
+}
+
+.mini {
+  --w: clamp(1.7rem, 9cqw, 2.9rem);
+  bottom: var(--ground);
+  width: var(--w);
+  margin-left: calc(var(--w) / -2);
+  opacity: 0;
+  transform-origin: bottom;
+  /* The sack sits 13% along the sleigh, which crosses in 55% of a trip. */
+  animation: drop var(--trip)
+    calc((var(--at) + 0.87 * var(--lane)) / (100 + var(--lane)) * 0.55 * var(--trip)) infinite;
+}
+
+.mini svg { display: block; }
+
+@keyframes drop {
+  0% {
+    opacity: 1;
+    transform: translateY(calc(-76cqh + var(--ground))) scale(0.35) rotate(-20deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.7);
+  }
+  13% {
+    opacity: 1;
+    transform: translateY(0) rotate(4deg);
+    animation-timing-function: ease-out;
+  }
+  14.5% { transform: scale(1.25, 0.7); }
+  17% { transform: translateY(-0.9rem) scale(0.94, 1.08); }
+  20% { transform: none; }
+  78% { opacity: 1; transform: none; }
+  84%, 100% { opacity: 0; transform: scale(0.6); }
+}
+
+.snow {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.snow i {
+  position: absolute;
+  top: -1rem;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: #fff6f4;
+  opacity: 0;
+  animation: snow var(--d) var(--wait) linear infinite;
+}
+
+@keyframes snow {
+  from { transform: translate(0, 0); opacity: 0.95; }
+  to { transform: translate(var(--drift), 105svh); opacity: 0.75; }
+}
+
+/* The delivery on the employee page */
+
+.delivery {
+  container-type: size;
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Keeps the ridge a third of the way up, however wide the screen is. */
+.delivery .hills {
+  bottom: min(0px, 34cqh - 50cqw);
+  height: max(50cqw, 34cqh);
+}
+
+.delivery :is(.hill-back, .hill-front) { transition: fill 700ms 800ms; }
+/* The houses would sit behind the closing message. */
+.delivery .hills g { transition: opacity 500ms 700ms; }
+.gift-page[data-open] .hills g { opacity: 0; }
+.gift-page[data-open] .hill-back { fill: #11402a; }
+.gift-page[data-open] .hill-front { fill: var(--pine); }
+
+.delivery .lane {
+  --wide: clamp(17rem, 46cqw, 34rem);
+  top: 4cqh;
+  left: 0;
+  width: var(--wide);
+  transform: translateX(-110%);
+  animation: deliver 2.6s linear backwards;
+}
+
+@keyframes deliver {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100cqw); }
+}
+
+.delivery .glide { animation: swoop 2.6s ease-in-out backwards; }
+
+@keyframes swoop {
+  0% { transform: translateY(14cqh) rotate(-10deg); }
+  45% { transform: translateY(0) rotate(0deg); }
+  100% { transform: translateY(8cqh) rotate(9deg); }
+}
+
+/* Once the gift is open it is night, and he keeps passing overhead. */
+.gift-page[data-open] .delivery .lane {
+  --wide: clamp(13rem, 28cqw, 22rem);
+  top: 1cqh;
+  animation: deliver 9s 1900ms linear infinite;
+}
+.gift-page[data-open] .delivery .glide { animation: swoop 9s 1900ms ease-in-out infinite; }
+
+.gift-page.delivered:not([data-open]) .parcel {
+  animation:
+    delivered 1500ms 1600ms backwards,
+    float 3.4s 3100ms ease-in-out infinite alternate;
+}
+
+@keyframes delivered {
+  0% {
+    opacity: 0;
+    translate: 0 -36svh;
+    scale: 0.1;
+    rotate: -30deg;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.7);
+  }
+  4% { opacity: 1; }
+  48% {
+    translate: 0 0;
+    scale: 1;
+    rotate: 0deg;
+    animation-timing-function: ease-out;
+  }
+  56% { scale: 1.09 0.88; translate: 0 6%; }
+  72% { scale: 0.97 1.04; translate: 0 -5%; }
+  88% { scale: 1.02 0.98; translate: 0 1%; }
+}
+
+.delivered:not([data-open]) .tag {
+  animation:
+    swing-in 1200ms 2300ms var(--spring) backwards,
+    sway 4.4s 3500ms ease-in-out infinite alternate;
+}
+
+.delivered .gift-message .button { animation-delay: 2250ms; }
+
+/* The name of the event waits for Santa to pass, and leaves the night sky to him. */
+.delivered .gift-event { animation: after-in 600ms 2300ms var(--ease) backwards; }
+.delivered[data-open] .gift-event {
+  animation: none;
+  opacity: 0;
+  transition: opacity 400ms;
 }
 
 /* Opening: the bow loosens, the ribbon slides off, the paper folds back. */
@@ -855,33 +1161,28 @@ dialog[open] {
 }
 
 .desk-gift {
-  --knot-x: 30%;
-  --knot-y: 34%;
-  --band: 4.25rem;
-  --bow: 23rem;
+  container-type: size;
   position: sticky;
   top: 0;
   height: 100svh;
   overflow: hidden;
-  background-size: 13rem auto;
+  background: var(--night);
+}
+
+.desk-gift .parcel {
+  --size: min(62cqw, 46cqh, 24rem);
+  position: absolute;
+  bottom: 7cqh;
+  left: calc(50% - var(--size) / 2);
+}
+
+.desk-gift .parcel::before {
+  box-shadow: 0 1.2rem 1.8rem -0.4rem rgb(92 24 30 / 0.5);
 }
 
 .desk-gift .tag {
-  top: 54%;
-  left: 37%;
-  width: min(56%, 21rem);
-}
-
-.desk-gift .tag-card {
-  min-height: 9rem;
-}
-
-.desk-gift .tag-name {
-  font-size: 2.1rem;
-}
-
-.desk-gift .tag-name[data-size="long"] {
-  font-size: 1.45rem;
+  left: 40%;
+  width: 70%;
 }
 
 .desk-work {
@@ -1244,34 +1545,37 @@ dialog p {
   }
 
   .desk-gift {
-    --knot-x: 5.5rem;
-    --knot-y: 5.5rem;
-    --band: 2.5rem;
-    --bow: 11.5rem;
     position: relative;
-    height: auto;
-    min-height: 13.5rem;
-    padding: 4.75rem 1.25rem 1.75rem 9.25rem;
-    background-size: 9rem auto;
+    height: 21rem;
+  }
+
+  .flight {
+    --lane: 62;
+  }
+
+  .flight .lane {
+    top: 5cqh;
+  }
+
+  .desk-gift .parcel {
+    --size: 11.5rem;
+    bottom: 1.5rem;
+    left: max(1.25rem, 50% - 9rem);
   }
 
   .desk-gift .tag {
-    position: relative;
-    top: auto;
-    left: auto;
-    width: min(100%, 18rem);
+    top: 48%;
+    left: 44%;
+    width: 11.5rem;
   }
 
   .desk-gift .tag-card {
-    min-height: 6.5rem;
+    min-height: 5.5rem;
+    padding-block: 0.8rem 0.6rem;
   }
 
-  .desk-gift .tag-name {
-    font-size: 1.5rem;
-  }
-
-  .desk-gift .tag-name[data-size="long"] {
-    font-size: 1.15rem;
+  .desk-gift .tag-name[data-size] {
+    font-size: 1.2rem;
   }
 
   .desk-work {

@@ -5,6 +5,7 @@ import { formatDate } from "@/lib/format";
 import { Bow, Ribbon, Tag } from "./gift";
 import { InvalidLink } from "./invalid-link";
 import { Burst, prefersCalm, RiseText, usePointerLean } from "./motion";
+import { Delivery } from "./santa";
 
 type Result = { receiver: string; budget: string; date: string };
 type State =
@@ -66,8 +67,9 @@ export function Reveal(props: { token: string; giver: string; eventName: string 
   const result = "result" in state ? state.result : null;
 
   return (
-    <main className="gift-page" ref={pageRef} data-open={result ? "" : undefined}>
+    <main className="gift-page delivered" ref={pageRef} data-open={result ? "" : undefined}>
       <span className="gift-flood" aria-hidden="true" />
+      <Delivery />
       <p className="gift-event">{eventName}</p>
 
       <div className="parcel" data-step={state.step}>

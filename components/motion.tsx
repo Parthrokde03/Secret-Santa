@@ -89,8 +89,8 @@ export function usePointerLean(ref: RefObject<HTMLElement | null>) {
 }
 
 /**
- * Floods the screen with colour from an element, swaps the page underneath while
- * it is covered, then drains away.
+ * Floods the screen with night from an element, sends the sleigh across while the
+ * page is swapped underneath, then clears.
  */
 export async function floodFrom(element: Element | null, swap: () => void): Promise<void> {
   if (!element || prefersCalm()) return swap();
@@ -106,6 +106,13 @@ export async function floodFrom(element: Element | null, swap: () => void): Prom
   flood.style.left = `${x}px`;
   flood.style.top = `${y}px`;
   document.body.append(flood);
+
+  // Borrow the sleigh already on the page. Its gallop runs on by itself.
+  const flyer = document.createElement("div");
+  flyer.className = "flyer";
+  const sleigh = document.querySelector(".sleigh")?.cloneNode(true);
+  if (sleigh) flyer.append(sleigh);
+  document.body.append(flyer);
   try {
     // Scaling a small circle keeps this on the compositor.
     await flood.animate(
@@ -113,11 +120,20 @@ export async function floodFrom(element: Element | null, swap: () => void): Prom
       { duration: 620, easing: "cubic-bezier(.6,0,.2,1)", fill: "forwards" },
     ).finished;
     swap();
+    await flyer.animate(
+      [
+        { transform: "translate(-100%, 24vh) rotate(-9deg)" },
+        { transform: "translate(calc(50vw - 50%), -4vh) rotate(-2deg)", offset: 0.5 },
+        { transform: "translate(100vw, 14vh) rotate(9deg)" },
+      ],
+      { duration: 1500, easing: "cubic-bezier(.4,.1,.6,.9)" },
+    ).finished;
     await flood.animate(
       { opacity: [1, 0] },
       { duration: 380, delay: 60, easing: "ease-out", fill: "forwards" },
     ).finished;
   } finally {
     flood.remove();
+    flyer.remove();
   }
 }
